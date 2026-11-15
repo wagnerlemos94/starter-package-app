@@ -1,3 +1,7 @@
+import PageHead from "next/head";
+import { ThemeProvider, CssBaseline } from "@mui/material";
+import { muiTheme } from "@/layout/globalStyles/muiTheme";
+import { appConfig } from "@/config/appConfig";
 import Head from "@/layout/components/Head";
 import Footer from "@/layout/components/Footer";
 import { ToastProvider } from "@/components/Toast";
@@ -39,6 +43,14 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
   const isLoginRoute = router.pathname === '/login' || router.pathname.startsWith('/login');
 
   return (
+    <ThemeProvider theme={muiTheme}>
+      <CssBaseline />
+      <PageHead>
+        <title>{appConfig.nomeSistema}</title>
+        <meta name="description" content={appConfig.description} />
+        <meta name="theme-color" content={muiTheme.palette.secondary.main} />
+        <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+      </PageHead>
     <SessionProvider session={pageProps.session}>
       <ToastProvider>
         {!isLoginRoute && <Head />}
@@ -48,5 +60,6 @@ export default function App({ Component, pageProps }: AppProps<PageProps>) {
         {!isLoginRoute && <Footer />}
       </ToastProvider>
     </SessionProvider>
+    </ThemeProvider>
   );
 }

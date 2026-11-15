@@ -1,3 +1,4 @@
+import Brand from "@/components/Brand";
 import { useLogin } from "@/features/auth/useLogin";
 import { Box, Button, TextField, Paper, Typography, Grid, FormControlLabel, Checkbox, Link, IconButton } from "@mui/material";
 import { Controller } from "react-hook-form";
@@ -25,13 +26,12 @@ export default function LoginPage() {
 
   return (
     <>
-      <Paper elevation={3} sx={{ width: '100%', height: '100vh', borderRadius: 0, overflow: 'hidden', display: 'flex' }}>
+      <Paper elevation={3} sx={{ width: '100%', minHeight: '100dvh', borderRadius: 0, overflow: 'hidden', display: 'flex', flexDirection: { xs: 'column', md: 'row' } }}>
         {/* Left panel - visual */}
-        <Box sx={{ width: '50%', height: '100%', background: theme.color.primary, color: theme.color.white, p: 6, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <Box sx={{ width: { xs: '100%', md: '45%' }, background: theme.color.navigation, color: theme.color.white, p: { xs: 4, md: 6 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-              <Box sx={{ width: 48, height: 48, borderRadius: '50%', background: theme.color.warning, display: 'flex', alignItems: 'center', justifyContent: 'center', color: theme.color.black, fontWeight: 700 }}>SP</Box>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>{appConfig.nomeSistema}</Typography>
+              <Brand inverse width={320} />
             </Box>
             <Typography variant="body2" sx={{ opacity: 0.9, fontSize: '1.2rem' }}>{appConfig.description}</Typography>
           </Box>
@@ -39,7 +39,7 @@ export default function LoginPage() {
         </Box>
 
         {/* Right panel - form */}
-        <Box sx={{ width: '50%', height: '100%', p: 8, background: theme.color.white, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Box sx={{ width: { xs: '100%', md: '55%' }, flex: 1, p: { xs: 3, sm: 5, md: 8 }, background: theme.color.white, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Box sx={{ width: '100%', maxWidth: 420 }}>
             <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Bem-vindo de volta!</Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>Faça login para acessar a plataforma</Typography>
@@ -78,7 +78,7 @@ export default function LoginPage() {
                   <IconButton
                     sx={{ marginLeft: '-50px' }}
                     aria-label={
-                      isVisible ? 'hide the password' : 'display the password'
+                      isVisible ? 'Ocultar senha' : 'Mostrar senha'
                     }
                     onClick={() => setIsVisible(!isVisible)}
                     edge="end"
@@ -94,11 +94,11 @@ export default function LoginPage() {
                 <Link href="#" underline="none">Esqueci minha senha</Link>
               </div>
 
-              <Button type="submit" variant="contained" fullWidth sx={{ backgroundColor: theme.color.primary, height: 44 }}>Entrar</Button>
+              <Button type="submit" variant="contained" fullWidth sx={{ height: 44 }}>Entrar</Button>
             </Box>
 
             <Box sx={{ mt: 4, textAlign: 'center' }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>© 2026 {appConfig.nomeSistema}. Todos os direitos reservados.</Typography>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>© {new Date().getFullYear()} {appConfig.nomeSistema}. Todos os direitos reservados.</Typography>
             </Box>
 
             <Loading isLoading={isSubmitting} />

@@ -1,31 +1,33 @@
 export const theme = {
     color: {
         // Brand
-        primary: "#001651",
-        primaryHover: "#00113F",
-        primaryLight: "#E8EDF7",
-        primarySoft: "#F2F5FA",
+        primary: "#245BFF",
+        primaryHover: "#1947D6",
+        primaryLight: "#EAF0FF",
+        primarySoft: "#F4F7FF",
+
+        navigation: "#202631",
 
         // Base
-        black: "#0D1B3D",
+        black: "#202631",
         white: "#FFFFFF",
 
         background: "#F8FAFC",
         surface: "#FFFFFF",
 
         // Text
-        textPrimary: "#0F172A",
-        textSecondary: "#64748B",
-        textMuted: "#94A3B8",
+        textPrimary: "#202631",
+        textSecondary: "#5B6575",
+        textMuted: "#687487",
 
         // Structure
-        border: "#E2E8F0",
-        divider: "#E5E7EB",
+        border: "#DEE3EC",
+        divider: "#E7EBF1",
 
         // Semantic
-        info: "#3B82F6",
-        infoHover: "#2563EB",
-        infoLight: "#EFF6FF",
+        info: "#245BFF",
+        infoHover: "#1947D6",
+        infoLight: "#EAF0FF",
 
         success: "#10B981",
         successHover: "#059669",
@@ -41,7 +43,7 @@ export const theme = {
 
         // Buttons
         buttonSecondary: "#F1F5F9",
-        buttonSecondaryHover: "#E2E8F0",
+        buttonSecondaryHover: "#DEE3EC",
     },
 
     radius: {
@@ -68,9 +70,9 @@ export const theme = {
     },
 
     shadow: {
-        xs: "0 1px 2px rgba(15, 23, 42, 0.03)",
-        sm: "0 1px 3px rgba(15, 23, 42, 0.06)",
-        md: "0 4px 12px rgba(15, 23, 42, 0.08)",
-        lg: "0 10px 30px rgba(15, 23, 42, 0.10)",
+        xs: "0 1px 2px rgba(32, 38, 49, 0.03)",
+        sm: "0 1px 3px rgba(32, 38, 49, 0.06)",
+        md: "0 4px 12px rgba(32, 38, 49, 0.08)",
+        lg: "0 10px 30px rgba(32, 38, 49, 0.10)",
     },
 };

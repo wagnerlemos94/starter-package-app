@@ -1,6 +1,9 @@
 export const appConfig = {
-    nomeSistema: "Starter Package",
-    nomeAbreviado: "Starter",
-    description: "Base reutilizável para aplicações administrativas",
-    logo: "/logo.svg",
+    nomeSistema: "Lemos Integra",
+    nomeAbreviado: "Lemos",
+    description: "Soluções em Sistemas",
+    logo: "/brand/logo.svg",
+    logoDark: "/brand/logo-dark.svg",
+    simbolo: "/brand/simbolo.svg",
+    marca: "Lemos Integra",
 };

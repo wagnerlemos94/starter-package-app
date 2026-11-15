@@ -41,18 +41,47 @@ export type ApiResult<T> =
       body?: ApiErrorResponse;
     };
 
+export interface RequestOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+function requestSignal(options: RequestOptions = {}, defaultTimeout = 15000) {
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? defaultTimeout);
+  return options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+}
+let pendingSession: ReturnType<typeof getSession> | undefined;
+function readSession() {
+  pendingSession ??= abortable(getSession(), AbortSignal.timeout(10000)).finally(() => {
+    pendingSession = undefined;
+  });
+  return pendingSession;
+}
+
+function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) {
+      abort();
+      return;
+    }
+    signal.addEventListener('abort', abort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
-function buildUrl(path: string): string {
+export function buildUrl(path: string): string {
   if (/^https?:\/\//.test(path)) return path;
   return `${BASE_URL.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
 }
 
-async function buildHeaders(authenticated: boolean): Promise<HeadersInit> {
+async function buildHeaders(authenticated: boolean, signal: AbortSignal): Promise<HeadersInit> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  const session = authenticated ? await getSession() : null;
+  signal.throwIfAborted();
+  const session = authenticated ? await abortable(readSession(), signal) : null;
   const token = session?.accessToken;
 
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -62,9 +91,11 @@ async function buildHeaders(authenticated: boolean): Promise<HeadersInit> {
 function isApiErrorResponse(value: unknown): value is ApiErrorResponse {
   if (!value || typeof value !== 'object') return false;
   const body = value as Partial<ApiErrorResponse>;
-  return typeof body.status === 'number'
-    && typeof body.error === 'string'
-    && typeof body.message === 'string';
+  return (
+    typeof body.status === 'number' &&
+    typeof body.error === 'string' &&
+    typeof body.message === 'string'
+  );
 }
 
 async function parseError(response: Response, authenticated: boolean): Promise<ApiResult<never>> {
@@ -86,10 +117,8 @@ async function parseError(response: Response, authenticated: boolean): Promise<A
 
   const errors = body?.errors ?? [];
   const validationMessage = errors.map((error) => error.message).join('\n');
-  const message = validationMessage
-    || body?.message
-    || response.statusText
-    || `Erro HTTP ${response.status}`;
+  const message =
+    validationMessage || body?.message || response.statusText || `Erro HTTP ${response.status}`;
 
   return {
     success: false,
@@ -100,11 +129,18 @@ async function parseError(response: Response, authenticated: boolean): Promise<A
   };
 }
 
-function networkError(): ApiResult<never> {
+function networkError(error?: unknown): ApiResult<never> {
+  const name = error instanceof Error ? error.name : '';
+  const message =
+    name === 'TimeoutError'
+      ? 'A solicitação demorou demais. Tente novamente.'
+      : name === 'AbortError'
+        ? 'Solicitação cancelada.'
+        : INTERNAL_SERVER_ERROR;
   return {
     success: false,
     status: 0,
-    message: INTERNAL_SERVER_ERROR,
+    message,
     errors: [],
   };
 }
@@ -114,12 +150,15 @@ async function request<T>(
   method: HttpMethod,
   data?: unknown,
   authenticated = true,
+  options: RequestOptions = {},
 ): Promise<ApiResult<T>> {
   try {
+    const signal = requestSignal(options, authenticated ? 15000 : 10000);
     const response = await fetch(buildUrl(path), {
       method,
-      headers: await buildHeaders(authenticated),
+      headers: await buildHeaders(authenticated, signal),
       body: data === undefined ? undefined : JSON.stringify(data),
+      signal,
     });
 
     if (!response.ok) return parseError(response, authenticated);
@@ -128,29 +167,76 @@ async function request<T>(
     const text = await response.text();
     return {
       success: true,
-      data: text ? JSON.parse(text) as T : undefined as T,
+      data: text ? (JSON.parse(text) as T) : (undefined as T),
     };
-  } catch {
-    return networkError();
+  } catch (error) {
+    return networkError(error);
   }
 }
 
-export function apiGet<T>(path: string): Promise<ApiResult<T>> {
-  return request<T>(path, 'GET');
+export function apiGet<T>(
+  path: string,
+  authenticated = true,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  return request<T>(path, 'GET', undefined, authenticated, options);
 }
 
-export function apiPost<T>(path: string, data: unknown): Promise<ApiResult<T>> {
-  return request<T>(path, 'POST', data);
+export function apiPost<T>(
+  path: string,
+  data: unknown,
+  authenticated = true,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  return request<T>(path, 'POST', data, authenticated, options);
 }
 
 export function apiPostLogin<T>(path: string, data: unknown): Promise<ApiResult<T>> {
   return request<T>(path, 'POST', data, false);
 }
 
-export function apiPut<T>(path: string, data: unknown): Promise<ApiResult<T>> {
-  return request<T>(path, 'PUT', data);
+export function apiPut<T>(
+  path: string,
+  data: unknown,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  return request<T>(path, 'PUT', data, true, options);
 }
 
-export function apiDelete<T>(path: string): Promise<ApiResult<T>> {
-  return request<T>(path, 'DELETE');
+export function apiDelete<T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
+  return request<T>(path, 'DELETE', undefined, true, options);
+}
+
+export async function apiUpload<T>(
+  path: string,
+  data: FormData,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  try {
+    const signal = requestSignal(options, 60000);
+    const headers = new Headers(await buildHeaders(true, signal));
+    headers.delete('Content-Type');
+    const response = await fetch(buildUrl(path), { method: 'POST', headers, body: data, signal });
+    if (!response.ok) return parseError(response, true);
+    return { success: true, data: (await response.json()) as T };
+  } catch (error) {
+    return networkError(error);
+  }
+}
+
+export async function apiBlob(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiResult<Blob>> {
+  try {
+    const signal = requestSignal(options);
+    const response = await fetch(buildUrl(path), {
+      headers: await buildHeaders(true, signal),
+      signal,
+    });
+    if (!response.ok) return parseError(response, true);
+    return { success: true, data: await response.blob() };
+  } catch (error) {
+    return networkError(error);
+  }
 }

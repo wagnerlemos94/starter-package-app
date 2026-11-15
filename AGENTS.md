@@ -16,6 +16,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Este projeto usa Pages Router: páginas em `src/pages`, incluindo `_app.tsx`, `_document.tsx` e a rota de NextAuth. Preserve essa estrutura.
 - Use `src/hooks/api/<domínio>` para contratos e chamadas de API; `src/features/<domínio>` para estado e regras de apresentação; `src/schemas` para validação.
 - Reutilize `DataTable`, os componentes de formulário, `Toast`, `Loading` e os modais existentes.
+- Páginas compõem a tela; efeitos, carga, submissão e regras de apresentação ficam nos hooks de `features`. Preserve a arquitetura existente antes de introduzir abstrações de formulário ou CRUD.
 - Amplie métodos existentes com parâmetros opcionais quando adequado. Não crie um serviço separado de paginação ou um método `listAll` para resolver as listagens atuais.
 
 ## Cliente HTTP e paginação
@@ -30,6 +31,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `DataTable` com `pagination` exibe o conteúdo recebido sem aplicar `slice` novamente. Sem essa prop, mantém a paginação local para outros usos.
 - `useFormUsuario` consulta perfis com `{ page: 0, size: 20 }`. `useFormPerfil` consulta recursos e permissões com os mesmos parâmetros, em paralelo.
 - Não percorra páginas com `while` ou buscas recursivas nos formulários. Uma consulta sem paginação será criada por caso específico se necessária e solicitada.
+- Ao editar associações, preserve os vínculos fora das opções visíveis. Não interprete opções ainda não carregadas como remoção; bloqueie o salvamento após falha de carga.
+- Use `RequestOptions` para timeout e cancelamento; preserve `ApiResult<T>`. `apiGet`/`apiPost` aceitam chamadas públicas explicitamente com `authenticated = false`.
+- Uploads usam `apiUpload` com `FormData`, sem definir `Content-Type` manualmente. Downloads binários usam `apiBlob`.
+- `DataTable.action.render` permite ações específicas por linha. O consumidor deve conferir as permissões dessas ações; as ações padrão continuam protegidas pela tabela.
 
 ## Autenticação e formulários
 

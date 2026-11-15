@@ -25,6 +25,7 @@ export default function FormPerfil() {
       errors,
       control,
       loading,
+      loadError,
       listRecurso,
       listPermissao,
       perfilRecurso,
@@ -42,6 +43,7 @@ export default function FormPerfil() {
           width: "100%",
         }}
       >
+        {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
         {/* Dados do perfil */}
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, md: 5 }}>
@@ -146,6 +148,7 @@ export default function FormPerfil() {
             const recurso = listRecurso.find(
               (r) => r.id === item.recursoId,
             );
+            if (!recurso) return null;
 
             return (
               <Grid
@@ -177,15 +180,13 @@ export default function FormPerfil() {
                     ) => {
                       if (checked) {
                         field.onChange(
-                          listPermissao.map(
-                            (permissao) => permissao.id,
-                          ),
+                          Array.from(new Set([...selected, ...listPermissao.map((permissao) => permissao.id)])),
                         );
 
                         return;
                       }
 
-                      field.onChange([]);
+                      field.onChange(selected.filter((id) => !listPermissao.some((permissao) => permissao.id === id)));
                     };
 
                     return (

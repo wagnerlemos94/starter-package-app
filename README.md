@@ -90,6 +90,19 @@ Content-Type: application/json
 
 Quando uma chamada protegida recebe `401`, o cliente encerra a sessão e redireciona o usuário para o login. O token não é duplicado no `localStorage`.
 
+As chamadas têm timeout padrão de 15 segundos quando autenticadas e 10 segundos quando públicas. Uploads usam 60 segundos. A leitura de sessão tem limite de 10 segundos e compartilha somente consultas simultâneas, sem manter um cache permanente de identidade. Cancelamento e timeout retornam `ApiResult` de falha com `status: 0` e mensagem específica.
+
+```ts
+const controller = new AbortController();
+const response = await apiGet<Usuario>('usuario/me', true, {
+  signal: controller.signal,
+  timeoutMs: 20_000,
+});
+// Na desmontagem da tela ou mudança da consulta: controller.abort().
+```
+
+`apiGet` e `apiPost` recebem `authenticated = false` para endpoints públicos. `apiUpload<T>(path, formData, options?)` envia multipart com Bearer token e deixa o navegador definir o boundary. `apiBlob(path, options?)` retorna `ApiResult<Blob>`. `apiPut` e `apiDelete` também aceitam `RequestOptions`. Todos preservam mensagens e erros da API.
+
 ## Autenticação
 
 A tela envia `cpf` e `senha` ao NextAuth. O provedor de credenciais converte a senha para o contrato da API:
@@ -179,11 +192,17 @@ As tabelas de usuários e perfis consultam o servidor ao trocar de página ou de
 
 Os formulários de usuário e perfil consultam apenas a primeira página com 20 registros para as opções de perfis, recursos e permissões. Eles não percorrem todas as páginas. Se um caso precisar de uma lista completa, implemente uma consulta sem paginação específica para esse caso.
 
+Na edição de perfis, vínculos fora dessa página são preservados no envio. Selecionar/desmarcar todas as permissões afeta somente as opções carregadas. Falhas ao carregar o perfil ou suas opções bloqueiam o salvamento e mostram um aviso. A tela não oferece edição de recursos fora da página carregada.
+
+`DataTable.action.render(row)` permite acrescentar ações específicas por registro. O consumidor deve autorizar essas ações; edição, status e exclusão padrão preservam suas checagens. A tabela oferece rolagem horizontal e rótulos de paginação em português.
+
+Para projetos com fotos, `otimizarImagem(file)` tenta reduzir JPEG/PNG/WebP para até 1600 pixels no maior lado e WebP com qualidade 0,85; só usa o resultado se ficar menor. Falhas retornam o arquivo original. A validação de uploads deve continuar no servidor. Veja [padrões reutilizáveis](../docs/padroes-reutilizaveis.md) para adoção conforme o produto.
+
 ## Dashboard inicial
 
 A página `/` consulta `GET /dashboard` quando a sessão possui `DASHBOARD:VIEW`. Exibe totais consolidados de usuários e perfis, distribuição por status, resumos por categoria e atalhos conforme as permissões. O botão **Atualizar dados** renova a consulta; falhas preservam os últimos indicadores com um aviso. Estados de carregamento, ausência de dados e falta de permissão são tratados sem usar dados fictícios.
 
-A API precisa da migration V8 e o perfil deve receber `VIEW` para o recurso `DASHBOARD`. Faça login novamente após alterar permissões. A página inicial continua disponível para usuários autenticados sem essa permissão, mostrando somente os atalhos autorizados.
+A API precisa do recurso `DASHBOARD`, incluído na V1 de schemas novos (ou na V8 histórica), e o perfil deve receber `VIEW` para esse recurso. Faça login novamente após alterar permissões. A página inicial continua disponível para usuários autenticados sem essa permissão, mostrando somente os atalhos autorizados.
 
 ## Minha conta
 
@@ -250,3 +269,11 @@ Em `perfilRecurso`, cada chave é o UUID de um recurso e seu valor é a lista de
 ## Documentação da API
 
 Payloads completos, respostas, erros HTTP e matriz de permissões estão no README do [starter-package-api](https://github.com/wagnerlemos94/starter-package-api).
+
+## Identidade visual — Lemos Integra
+
+O template usa azul `#245BFF`, grafite `#202631` e branco. Os tokens ficam em `src/layout/globalStyles/theme.ts`; `muiTheme.ts` aplica a mesma paleta aos componentes Material UI. Cores de sucesso, erro e aviso mantêm seu significado.
+
+Nome, assinatura e caminhos dos logos ficam em `src/config/appConfig.ts`. Os SVGs de `public/brand/` são vetoriais, sem fontes externas. O componente `Brand` usa o logo aprovado no template; projetos com outro nome recebem símbolo e nome textual, até adicionarem seus próprios assets. Troque também o favicon ao personalizar a marca de um cliente.
+
+Login responsivo, cabeçalho e menu usam grafite; ações e foco usam azul. A interface é clara independentemente da preferência de tema do sistema operacional.

@@ -1,3 +1,4 @@
+import Brand from "@/components/Brand";
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
 import Button from "@mui/material/Button";
@@ -12,7 +13,6 @@ import useDrawer from "./useDrawer";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { theme } from "@/layout/globalStyles/theme";
-import { appConfig } from "@/config/appConfig";
 
 export default function DrawerComponent() {
     const { data: session } = useSession();
@@ -36,7 +36,7 @@ export default function DrawerComponent() {
             sx={{
                 width: theme.layout.sidebarWidth,
                 height: "100%",
-                backgroundColor: theme.color.primary,
+                backgroundColor: theme.color.navigation,
                 color: theme.color.white,
                 display: "flex",
                 flexDirection: "column",
@@ -51,18 +51,7 @@ export default function DrawerComponent() {
                     pb: 2.5,
                 }}
             >
-                <Box
-                    component="h2"
-                    sx={{
-                        m: 0,
-                        fontSize: "1.25rem",
-                        fontWeight: 700,
-                        color: theme.color.white,
-                        lineHeight: 1.2,
-                    }}
-                >
-                    {appConfig.nomeSistema}
-                </Box>
+                <Brand inverse width={180} />
             </Box>
 
             <Divider
@@ -155,7 +144,7 @@ export default function DrawerComponent() {
                 onClose={toggleDrawer(false)}
                 sx={{
                     width: theme.layout.sidebarWidth,
-                    backgroundColor: theme.color.primary,
+                    backgroundColor: theme.color.navigation,
                     borderRight: "none",
                     boxShadow: theme.shadow.lg,
                 }}

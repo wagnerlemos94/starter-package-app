@@ -1,6 +1,9 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #F8FAFC;
+  --brand-primary: #245BFF;
+  --brand-graphite: #202631;
+  color-scheme: light;
+  --foreground: #202631;
 }
 
 
@@ -30,8 +33,7 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+:focus-visible {
+  outline: 3px solid var(--brand-primary);
+  outline-offset: 3px;
 }

@@ -27,6 +27,7 @@ export type DataTableProps<T> = {
     };
     getRowKey?: (row: T, index: number) => React.Key;
     action?: {
+        render?: (row: T) => React.ReactNode;
         edit?: {
             onChange: (t: T) => void;
             disabled?: (t: T) => boolean;

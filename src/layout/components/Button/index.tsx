@@ -13,7 +13,7 @@ export default function Button(
     { nome,
         onClick,
         icon,
-        backgroundColor = "primaryHover",
+        backgroundColor = "primary",
         color = "white",
         type = "button"
 
@@ -30,6 +30,7 @@ export default function Button(
                 gap: 1,
                 fontWeight: 600,
                 textTransform: "none",
+                "&:hover": { backgroundColor: backgroundColor === "primary" ? theme.color.primaryHover : theme.color[backgroundColor], filter: backgroundColor === "primary" ? undefined : "brightness(0.95)" },
             }}
             key={nome}
             onClick={onClick}

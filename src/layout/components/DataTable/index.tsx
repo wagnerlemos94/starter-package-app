@@ -50,6 +50,9 @@ export function DataTable<T extends object>({ columns, data, className, titulo =
 		{ action }
 	);
 
+	const showActions = !!action?.render
+		|| (!!(action?.edit || action?.status) && hasPermission(resource, 'UPDATE'))
+		|| (!!action?.delete && hasPermission(resource, 'DELETE'));
 	const pageSize = pagination?.rowsPerPage ?? rowsPerPage;
 	const currentPage = pagination?.page ?? normalizePage(page, pageSize, data.length);
 	const visibleRows = pagination ? data : data.slice(currentPage * pageSize, currentPage * pageSize + pageSize);
@@ -97,14 +100,14 @@ export function DataTable<T extends object>({ columns, data, className, titulo =
 						</div>
 					</div>
 				</Box>
-				<Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+				<Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflowX: 'auto' }}>
 					<Table sx={{ width: '100%', flex: 1, height: '100%' }}>
 						<TableHead sx={{ backgroundColor: "#F8FAFC" }}>
 							<TableRow>
 								{columns.map((col) => (
 									<TableCell key={String(col.key)}>{col.label}</TableCell>
 								))}
-								{action && (hasPermission(resource, 'UPDATE') || hasPermission(resource, 'DELETE')) && (
+								{showActions && (
 									<TableCell key="actions">Ações</TableCell>
 								)}
 							</TableRow>
@@ -112,7 +115,7 @@ export function DataTable<T extends object>({ columns, data, className, titulo =
 						<TableBody>
 							{data.length === 0 ? (
 								<TableRow style={{ height: '60vh' }}>
-									<TableCell colSpan={columns.length + (action ? 1 : 0)} align="center" style={{ height: '60vh', verticalAlign: 'middle' }}>
+									<TableCell colSpan={columns.length + (showActions ? 1 : 0)} align="center" style={{ height: '60vh', verticalAlign: 'middle' }}>
 										Nenhum dado encontrado
 									</TableCell>
 								</TableRow>
@@ -124,8 +127,9 @@ export function DataTable<T extends object>({ columns, data, className, titulo =
 												{col.render ? col.render(readValue(row, col.key), row) : String(readValue(row, col.key) ?? '')}
 											</TableCell>
 										))}
-										{action && (hasPermission(resource, 'UPDATE') || hasPermission(resource, 'DELETE')) && (
+										{action && showActions && (
 											<TableCell>
+												{action.render?.(row)}
 												{action.edit && hasPermission(resource, 'UPDATE') && (
 													<Button_M disabled={action.edit.disabled?.(row)} size="small" color="primary" onClick={() => action?.edit?.onChange(row)}><EditDocument fontSize="small" /></Button_M>
 												)}
@@ -164,6 +168,9 @@ export function DataTable<T extends object>({ columns, data, className, titulo =
 					onConfirm={handleConfirmStatus}
 				/>
 				<TablePagination
+					labelRowsPerPage="Linhas por página:"
+					labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+					getItemAriaLabel={(type) => ({ next: 'Próxima página', previous: 'Página anterior', first: 'Primeira página', last: 'Última página' })[type]}
 					rowsPerPageOptions={[10, 25, 50]}
 					component="div"
 					count={pagination?.totalElements ?? data.length}

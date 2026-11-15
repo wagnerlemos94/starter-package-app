@@ -1,3 +1,4 @@
+import Brand from "@/components/Brand";
 import DrawerComponent from '../Drawer';
 import { Avatar, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
@@ -8,7 +9,6 @@ import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import { useState } from 'react';
 import { useLogin } from '@/features/auth/useLogin';
-import { appConfig } from '@/config/appConfig';
 import Link from 'next/link';
 
 
@@ -31,7 +31,7 @@ const Head: React.FC = () => {
                     width: '100%',
                     height: HEADER_HEIGHT,
                     padding: '0 1.5rem',
-                    background: theme.color.primary,
+                    background: theme.color.navigation,
                     borderBottom: '1px solid rgba(255,255,255,0.08)',
                     textAlign: 'center',
                     fontWeight: 'bold',
@@ -42,18 +42,18 @@ const Head: React.FC = () => {
                     zIndex: 1000,
                 }}
             >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '100%', gap: '0.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginLeft: '3.5rem' }}>
-                        <span style={{ color: theme.color.white }}>{appConfig.nomeSistema}</span>
+                        <Brand inverse width={100} />
                     </div>
                     <div style={{ position: 'relative' }}>
 
                         <ListItemButton onClick={() => setOpen(!open)} aria-label="Menu da conta" aria-expanded={open} sx={{ color: theme.color.white }}>
                             <Avatar
                                 src=""
-                                sx={{ width: 30, height: 30 }}
+                                sx={{ width: 30, height: 30, bgcolor: theme.color.primary }}
                             />
-                            <span style={{ color: theme.color.white, marginLeft: '0.5rem', textTransform: 'capitalize', fontSize: '1.1rem' }}>
+                            <span style={{ color: theme.color.white, marginLeft: '0.5rem', textTransform: 'capitalize', fontSize: '0.95rem', maxWidth: '25vw', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {userName}
                             </span>
                             {open ? <ExpandLess /> : <ExpandMore />}

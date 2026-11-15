@@ -8,10 +8,10 @@ const Footer: React.FC = () => {
       width: '100%',
       padding: '1rem 1.5rem',
       background: 'transparent',
-      borderTop: '1px solid #E5E7EB',
+      borderTop: `1px solid ${theme.color.divider}`,
       textAlign: 'center',
       fontSize: '0.8rem',
-      color: theme.color.info,
+      color: theme.color.textSecondary,
       marginTop: 'auto',
     }}>
       © {new Date().getFullYear()} {appConfig.nomeSistema}. Todos os direitos reservados.
