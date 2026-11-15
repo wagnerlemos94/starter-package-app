@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import type { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { apiPostLogin } from "../../../services/api";
+import { getBackendUrl } from "../../../server/backend";
 import type { ResourcePermissions } from "../../../auth/permissions";
 import {
   ACCESS_TOKEN_EXPIRED,
@@ -29,7 +30,7 @@ export const authOptions: AuthOptions = {
         if (!credentials) return null;
         const { cpf, senha } = credentials as { cpf?: string; senha?: string };
         try {
-          const response = await apiPostLogin<ILoginResponse>("auth/login", { cpf, password: senha });
+          const response = await apiPostLogin<ILoginResponse>("auth/login", { cpf, password: senha }, { baseUrl: getBackendUrl() });
           if (!response.success) return null;
 
           const { token, expiresInToken, username, nome, resource } = response.data;
@@ -72,7 +73,7 @@ export const authOptions: AuthOptions = {
       if (trigger === 'update' && token.accessToken && !isAccessTokenExpired(token.accessTokenExpiresAt)) {
         // Releia o nome na API: não aceite dados de identidade enviados pelo navegador.
         try {
-          const base = process.env.NEXT_PUBLIC_BASE_URL || '';
+          const base = getBackendUrl();
           const response = await fetch(`${base.replace(/\/$/, '')}/usuario/me`, {
             headers: { Authorization: `Bearer ${token.accessToken}` },
           });

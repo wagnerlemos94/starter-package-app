@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { getSession, signOut } from 'next-auth/react';
-import { apiGet, apiPost, apiUpload, apiBlob } from './api';
+import { apiGet, apiPost, apiPut, apiDelete, apiPostLogin, apiUpload, apiBlob } from './api';
 vi.mock('next-auth/react', () => ({ getSession: vi.fn(), signOut: vi.fn() }));
 beforeEach(() => {
   vi.clearAllMocks();
@@ -133,4 +133,28 @@ it('preserva status, errorId e erros por campo da API', async () => {
   expect(await apiPost('/usuario', {})).toEqual({
     success: false, status: 400, message: 'Nome é obrigatório.', errors: body.errors, body,
   });
+});
+
+it('usa o proxy por padrão e permite URL de servidor e headers opcionais no login', async () => {
+  const fetchMock = vi.fn().mockImplementation(async () => new Response('{}'));
+  vi.stubGlobal('fetch', fetchMock);
+  await apiGet('usuario');
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/backend/usuario');
+  await apiPostLogin('auth/login', { cpf: 'cpf' }, { baseUrl: 'http://interno/api', headers: { 'X-Trace': '123' } });
+  expect(fetchMock.mock.calls[1][0]).toBe('http://interno/api/auth/login');
+  expect(fetchMock.mock.calls[1][1].headers['X-Trace']).toBe('123');
+});
+
+it('permite PUT e DELETE públicos sem consultar a sessão', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response(null, { status: 204 })));
+  expect(await apiPut('/publico', {}, { authenticated: false })).toEqual({ success: true, data: undefined });
+  expect(await apiDelete('/publico', { authenticated: false })).toEqual({ success: true, data: undefined });
+  expect(getSession).not.toHaveBeenCalled();
+});
+
+it('mostra o código de diagnóstico em falhas internas sem alterar o corpo original', async () => {
+  const body = { status: 500, error: 'INTERNAL_SERVER_ERROR', message: 'Erro interno.', errorId: 'erro-123', errors: [] };
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 500 })));
+  expect(await apiGet('/usuario')).toEqual({ success: false, status: 500,
+    message: 'Erro interno. Código do erro: erro-123', errors: [], body });
 });

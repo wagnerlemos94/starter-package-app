@@ -18,10 +18,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Reutilize `DataTable`, os componentes de formulário, `Toast`, `Loading` e os modais existentes.
 - Páginas compõem a tela; efeitos, carga, submissão e regras de apresentação ficam nos hooks de `features`. Preserve a arquitetura existente antes de introduzir abstrações de formulário ou CRUD.
 - Amplie métodos existentes com parâmetros opcionais quando adequado. Não crie um serviço separado de paginação ou um método `listAll` para resolver as listagens atuais.
+- Preserve as fronteiras verificadas por `architecture/boundaries` no ESLint: funcionalidades não importam `pages`, código do navegador não importa `server`, e infraestrutura/componentes genéricos não importam `features`. Layouts podem compor funcionalidades, como o logout no cabeçalho. A regra verifica imports e reexports por alias e caminho relativo.
 
 ## Cliente HTTP e paginação
 
 - Use `apiGet`, `apiPost`, `apiPut` e `apiDelete` de `src/services/api.ts` nos hooks. Preserve o contrato discriminado `ApiResult<T>`.
+- No navegador, as chamadas passam por `/api/backend`. `INTERNAL_API_URL` pertence ao servidor; não use parâmetros ou headers do navegador para escolher o upstream. Preserve `/api/auth` para NextAuth.
+- Chamadas HTTP em rotas/SSR informam `baseUrl: getBackendUrl()` a partir de `src/server/backend.ts`. O proxy preserva Bearer token e os bytes, sem encaminhar cookies NextAuth, headers de infraestrutura ou redirects arbitrários.
 - Verifique `response.success` antes de acessar `response.data`. Mantenha os campos de erro, mensagens e erros por campo.
 - `PageRequest` e `PageResponse<T>` ficam em `src/services/api.ts`.
 - O método `list({ page = 0, size = 10 } = {})` retorna sempre `Promise<ApiResult<PageResponse<T>>>`. Não retorne array ou página condicionalmente à presença dos parâmetros.
@@ -59,3 +62,4 @@ npm run lint
 - Rode `npm run build` quando a alteração afetar rotas, configuração, renderização ou a compilação de produção.
 - Se Node/npm não estiverem no PATH, use o runtime disponível no ambiente sem instalar ferramentas globalmente.
 - Informe checks que falharam ou não concluíram; não declare validação bem-sucedida sem o resultado.
+- `npm run typecheck` executa a verificação TypeScript. Testes do proxy usam HTTP local; execute em ambiente que permita conexões a `127.0.0.1`.

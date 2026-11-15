@@ -1,6 +1,6 @@
 import { getSession, signOut } from 'next-auth/react';
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || '';
+const BASE_URL = '/api/backend';
 const INTERNAL_SERVER_ERROR = 'Erro interno do servidor. Por favor, tente novamente mais tarde.';
 
 export interface PageRequest {
@@ -42,6 +42,9 @@ export type ApiResult<T> =
     };
 
 export interface RequestOptions {
+  authenticated?: boolean;
+  baseUrl?: string;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   timeoutMs?: number;
 }
@@ -71,9 +74,9 @@ function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
-export function buildUrl(path: string): string {
+export function buildUrl(path: string, baseUrl = BASE_URL): string {
   if (/^https?:\/\//.test(path)) return path;
-  return `${BASE_URL.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
+  return `${baseUrl.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
 }
 
 async function buildHeaders(authenticated: boolean, signal: AbortSignal): Promise<HeadersInit> {
@@ -123,7 +126,8 @@ async function parseError(response: Response, authenticated: boolean): Promise<A
   return {
     success: false,
     status: response.status,
-    message,
+    message: response.status >= 500 && body?.errorId
+      ? `${message} Código do erro: ${body.errorId}` : message,
     errors,
     body,
   };
@@ -154,14 +158,14 @@ async function request<T>(
 ): Promise<ApiResult<T>> {
   try {
     const signal = requestSignal(options, authenticated ? 15000 : 10000);
-    const response = await fetch(buildUrl(path), {
+    const response = await fetch(buildUrl(path, options.baseUrl), {
       method,
-      headers: await buildHeaders(authenticated, signal),
+      headers: { ...(await buildHeaders(authenticated, signal)), ...options.headers },
       body: data === undefined ? undefined : JSON.stringify(data),
       signal,
     });
 
-    if (!response.ok) return parseError(response, authenticated);
+    if (!response.ok) return await parseError(response, authenticated);
     if (response.status === 204) return { success: true, data: undefined as T };
 
     const text = await response.text();
@@ -191,8 +195,8 @@ export function apiPost<T>(
   return request<T>(path, 'POST', data, authenticated, options);
 }
 
-export function apiPostLogin<T>(path: string, data: unknown): Promise<ApiResult<T>> {
-  return request<T>(path, 'POST', data, false);
+export function apiPostLogin<T>(path: string, data: unknown, options: RequestOptions = {}): Promise<ApiResult<T>> {
+  return request<T>(path, 'POST', data, false, options);
 }
 
 export function apiPut<T>(
@@ -200,11 +204,11 @@ export function apiPut<T>(
   data: unknown,
   options: RequestOptions = {},
 ): Promise<ApiResult<T>> {
-  return request<T>(path, 'PUT', data, true, options);
+  return request<T>(path, 'PUT', data, options.authenticated ?? true, options);
 }
 
 export function apiDelete<T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
-  return request<T>(path, 'DELETE', undefined, true, options);
+  return request<T>(path, 'DELETE', undefined, options.authenticated ?? true, options);
 }
 
 export async function apiUpload<T>(
@@ -214,10 +218,12 @@ export async function apiUpload<T>(
 ): Promise<ApiResult<T>> {
   try {
     const signal = requestSignal(options, 60000);
-    const headers = new Headers(await buildHeaders(true, signal));
+    const authenticated = options.authenticated ?? true;
+    const headers = new Headers({ ...(await buildHeaders(authenticated, signal)), ...options.headers });
     headers.delete('Content-Type');
-    const response = await fetch(buildUrl(path), { method: 'POST', headers, body: data, signal });
-    if (!response.ok) return parseError(response, true);
+    const response = await fetch(buildUrl(path, options.baseUrl), { method: 'POST', headers, body: data, signal });
+    if (!response.ok) return await parseError(response, authenticated);
+    if (response.status === 204) return { success: true, data: undefined as T };
     return { success: true, data: (await response.json()) as T };
   } catch (error) {
     return networkError(error);
@@ -230,11 +236,12 @@ export async function apiBlob(
 ): Promise<ApiResult<Blob>> {
   try {
     const signal = requestSignal(options);
-    const response = await fetch(buildUrl(path), {
-      headers: await buildHeaders(true, signal),
+    const authenticated = options.authenticated ?? true;
+    const response = await fetch(buildUrl(path, options.baseUrl), {
+      headers: { ...(await buildHeaders(authenticated, signal)), ...options.headers },
       signal,
     });
-    if (!response.ok) return parseError(response, true);
+    if (!response.ok) return await parseError(response, authenticated);
     return { success: true, data: await response.blob() };
   } catch (error) {
     return networkError(error);

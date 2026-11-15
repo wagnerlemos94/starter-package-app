@@ -31,14 +31,14 @@ Os menus usam ícones Material compatíveis com cada ação: pessoas para Usuár
 Crie ou ajuste o arquivo `.env`:
 
 ```env
-NEXT_PUBLIC_BASE_URL=http://localhost:8085/api
+INTERNAL_API_URL=http://localhost:8085/api
 NEXTAUTH_SECRET=substitua-por-um-segredo-forte
 NEXTAUTH_URL=http://localhost:3000
 ```
 
 | Variável | Escopo | Descrição |
 |---|---|---|
-| `NEXT_PUBLIC_BASE_URL` | Navegador e servidor | URL completa da API, incluindo `/api` |
+| `INTERNAL_API_URL` | Somente servidor | URL da API acessível pelo Next.js, incluindo `/api`; padrão local `http://localhost:8085/api` |
 | `NEXTAUTH_SECRET` | Servidor | Segredo usado para assinar e ler a sessão |
 | `NEXTAUTH_URL` | Servidor | URL pública da aplicação; recomendada fora do desenvolvimento |
 
@@ -59,6 +59,7 @@ Acesse http://localhost:3000.
 | `npm run build` | Gera a versão de produção |
 | `npm run start` | Executa a versão compilada |
 | `npm run lint` | Executa o ESLint |
+| `npm run typecheck` | Verifica o TypeScript sem emitir arquivos |
 | `npm test` | Executa os testes automatizados com Vitest |
 
 ## Docker
@@ -73,12 +74,13 @@ Acesse http://localhost:3005. Para executar com hot reload, use `docker compose 
 
 ## Integração com a API
 
-O cliente HTTP está em `src/services/api.ts`. Caminhos relativos são combinados com `NEXT_PUBLIC_BASE_URL`:
+O cliente HTTP está em `src/services/api.ts`. No navegador, caminhos relativos usam o proxy de mesma origem `/api/backend`; o servidor Next.js encaminha as chamadas para `INTERNAL_API_URL`:
 
 ```text
-NEXT_PUBLIC_BASE_URL=http://localhost:8085/api
+INTERNAL_API_URL=http://localhost:8085/api
 caminho=usuario
-URL final=http://localhost:8085/api/usuario
+URL no navegador=/api/backend/usuario
+Destino no servidor=http://localhost:8085/api/usuario
 ```
 
 Nas chamadas protegidas, o cliente obtém o `accessToken` da sessão assinada do NextAuth e o envia como Bearer token:
@@ -89,6 +91,12 @@ Content-Type: application/json
 ```
 
 Quando uma chamada protegida recebe `401`, o cliente encerra a sessão e redireciona o usuário para o login. O token não é duplicado no `localStorage`.
+
+O proxy preserva query string, bytes de JSON/multipart, respostas binárias, status e `ErrorResponse`. Encaminha apenas headers necessários; cookies NextAuth, `Host` e headers de proxy enviados pelo cliente não seguem para Spring. Caminhos com travessia são recusados e redirecionamentos do backend não são seguidos. O destino vem somente da configuração do servidor. `/api/auth` continua pertencendo ao NextAuth; o backend continua responsável pela autenticação e pelas permissões.
+
+Login e atualização da sessão consultam a API diretamente no servidor. Para outras chamadas em rotas/SSR, use `getBackendUrl()` de `src/server/backend.ts` e informe `{ baseUrl: getBackendUrl() }` nas opções do cliente HTTP. Código do navegador não importa `src/server`. `NEXT_PUBLIC_BASE_URL` é aceito somente como fallback legado no servidor; migre para `INTERNAL_API_URL`, configurada em runtime sem reconstruir a imagem.
+
+Falha de conexão retorna `502` e timeout do proxy retorna `504`, sem revelar a URL interna. O timeout do upstream é 65 segundos; o cliente mantém seus próprios prazos abaixo. As respostas não são armazenadas em cache pelo proxy. Downloads são lidos em memória; projetos com arquivos grandes devem adotar streaming e limites próprios.
 
 As chamadas têm timeout padrão de 15 segundos quando autenticadas e 10 segundos quando públicas. Uploads usam 60 segundos. A leitura de sessão tem limite de 10 segundos e compartilha somente consultas simultâneas, sem manter um cache permanente de identidade. Cancelamento e timeout retornam `ApiResult` de falha com `status: 0` e mensagem específica.
 
@@ -101,7 +109,7 @@ const response = await apiGet<Usuario>('usuario/me', true, {
 // Na desmontagem da tela ou mudança da consulta: controller.abort().
 ```
 
-`apiGet` e `apiPost` recebem `authenticated = false` para endpoints públicos. `apiUpload<T>(path, formData, options?)` envia multipart com Bearer token e deixa o navegador definir o boundary. `apiBlob(path, options?)` retorna `ApiResult<Blob>`. `apiPut` e `apiDelete` também aceitam `RequestOptions`. Todos preservam mensagens e erros da API.
+`apiGet` e `apiPost` recebem `authenticated = false` para endpoints públicos. `apiUpload<T>(path, formData, options?)` envia multipart com Bearer token e deixa o navegador definir o boundary. `apiBlob(path, options?)` retorna `ApiResult<Blob>`. PUT, DELETE, upload e download aceitam `options.authenticated = false`. As opções também permitem headers específicos e URL explícita para chamadas do servidor, preservando assinaturas e `ApiResult<T>`. Em falhas HTTP 5xx com `errorId`, a mensagem acrescenta o código para diagnóstico; o corpo original permanece em `body`.
 
 ## Autenticação
 
@@ -170,7 +178,7 @@ Todas as páginas privadas exigem uma sessão válida. A matriz em `src/auth/rou
 | Recursos | `GET /recurso`, `GET /recurso/{id}` |
 | Permissões | `GET /permissao`, `GET /permissao/{id}` |
 
-Todos os caminhos são relativos a `NEXT_PUBLIC_BASE_URL`.
+No navegador, esses caminhos usam `/api/backend`; o servidor os encaminha para `INTERNAL_API_URL`.
 
 O cliente HTTP em `src/services/api.ts` interpreta o contrato padronizado de erros da API. O resultado de falha contém `message`, `status`, `errorId` no corpo e a lista `errors`. No formulário de usuário, erros associados a campos são exibidos diretamente nos respectivos controles do React Hook Form.
 
@@ -264,7 +272,7 @@ Em `perfilRecurso`, cada chave é o UUID de um recurso e seu valor é a lista de
 - Defina um `NEXTAUTH_SECRET` forte e exclusivo por ambiente.
 - Configure `NEXTAUTH_URL` com a URL pública correta.
 - Execute `npm run lint`, `npm test` e `npm run build` na integração contínua.
-- Mantenha `NEXT_PUBLIC_BASE_URL` definido durante o build da imagem Docker, pois variáveis públicas são incorporadas ao bundle do navegador.
+- Configure `INTERNAL_API_URL` na execução do Next.js; dentro de container, `localhost` aponta para o próprio frontend. Use o nome do serviço backend na rede ou o endereço acessível do host.
 
 ## Documentação da API
 
