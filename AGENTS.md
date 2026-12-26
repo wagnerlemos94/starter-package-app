@@ -63,3 +63,7 @@ npm run lint
 - Se Node/npm não estiverem no PATH, use o runtime disponível no ambiente sem instalar ferramentas globalmente.
 - Informe checks que falharam ou não concluíram; não declare validação bem-sucedida sem o resultado.
 - `npm run typecheck` executa a verificação TypeScript. Testes do proxy usam HTTP local; execute em ambiente que permita conexões a `127.0.0.1`.
+
+## Imagens
+
+- Todo upload de imagem deve usar `CampoImagens` de `@/components/CampoImagens` com `useImagens` de `@/features/arquivo/useImagens`. Reutilize a seleção, a validação local, as prévias e a remoção. Só envie arquivos ao salvar. Cancelar deve descartar as prévias locais sem upload. Valide os arquivos e as permissões também no servidor.

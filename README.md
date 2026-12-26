@@ -42,7 +42,7 @@ NEXTAUTH_URL=http://localhost:3000
 | `NEXTAUTH_SECRET` | Servidor | Segredo usado para assinar e ler a sessão |
 | `NEXTAUTH_URL` | Servidor | URL pública da aplicação; recomendada fora do desenvolvimento |
 
-Não use o valor de exemplo de `NEXTAUTH_SECRET` em produção.
+Use `.env.example` no desenvolvimento. Para produção, siga `.env.production.example` e injete os valores no servidor ao executar `npm start` após `npm run build`. Configure `NEXTAUTH_URL` com o endereço público HTTPS e `INTERNAL_API_URL` com o destino acessível pelo Next.js. Defina um segredo exclusivo. Com Compose, passe o arquivo preenchido com `docker compose --env-file .env.production up -d app`.
 
 ## Instalação e execução
 
@@ -285,3 +285,27 @@ O template usa azul `#245BFF`, grafite `#202631` e branco. Os tokens ficam em `s
 Nome, assinatura e caminhos dos logos ficam em `src/config/appConfig.ts`. Os SVGs de `public/brand/` são vetoriais, sem fontes externas. O componente `Brand` usa o logo aprovado no template; projetos com outro nome recebem símbolo e nome textual, até adicionarem seus próprios assets. Troque também o favicon ao personalizar a marca de um cliente.
 
 Login responsivo, cabeçalho e menu usam grafite; ações e foco usam azul. A interface é clara independentemente da preferência de tema do sistema operacional.
+
+## Upload de imagens
+
+Use `CampoImagens` dentro de `FormComponent`. Mantenha o hook no formulário ou no hook da tela para conservar a seleção ao alternar a prévia.
+
+```tsx
+import { CampoImagens } from "@/components/CampoImagens";
+import { useImagens } from "@/features/arquivo/useImagens";
+
+// No hook da tela, com os valores e setters do formulário
+const imagens = useImagens({
+  nome: "capa",
+  capa,
+  alterarCapa: setCapa,
+  galeria: { urls: fotos, alterar: setFotos },
+});
+
+// Dentro de FormComponent
+<CampoImagens imagens={imagens} ocupado={salvando} />
+```
+
+Para um banner único, use `nome: "banner"` e omita `galeria`. A seleção aceita JPEG, PNG e WebP de até 5 MB por arquivo e até cinco fotos além da capa. Use `imagens.previa` apenas para exibição. Ao salvar, envie `imagens.capa`, as referências de galeria mantidas no formulário e os arquivos de `imagens.arquivos` pelo contrato do domínio. Não persista URLs `blob:`. Ao cancelar, desmonte o editor para liberar as prévias.
+
+O componente não faz requisições. Implemente a integração HTTP em `src/hooks/api/<domínio>` conforme a API do projeto. O servidor deve validar permissões, formato e tamanho e preservar as imagens anteriores em caso de falha. Não inclua credenciais de armazenamento no navegador.
